@@ -1,0 +1,6 @@
+{
+  "name": "VidyaSetu AI",
+  "description": "Every Student. Every Language. Their Own Pace. Multilingual adaptive AI learning companion for Indian students with diagnostic gap analysis, Socratic tutoring, real-time speech translation, and teacher controls.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

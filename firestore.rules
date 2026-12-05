@@ -1,0 +1,272 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'vighnesh1701@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'kn', 'hi', 'mr', 'ta', 'te', 'ml'];
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 120));
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.role is string && data.role in ['student', 'teacher']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data, userId, profileId) {
+      return data.keys().hasAll([
+          'profileId', 'ownerId', 'nickname', 'grade', 'preferredLanguage',
+          'subject', 'learningGoal', 'avatarKey', 'xp', 'streakDays',
+          'dailyGoalTarget', 'dailyGoalProgress', 'currentDifficulty',
+          'recommendedConcept', 'masteryScores', 'strongConcepts',
+          'weakConcepts', 'misconceptions', 'achievements',
+          'diagnosticCompleted', 'initialAccuracy', 'latestAccuracy',
+          'totalAttempts', 'hintsUsed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileId', 'ownerId', 'nickname', 'grade', 'preferredLanguage',
+          'subject', 'learningGoal', 'avatarKey', 'xp', 'streakDays',
+          'dailyGoalTarget', 'dailyGoalProgress', 'currentDifficulty',
+          'recommendedConcept', 'masteryScores', 'strongConcepts',
+          'weakConcepts', 'misconceptions', 'achievements',
+          'diagnosticCompleted', 'initialAccuracy', 'latestAccuracy',
+          'totalAttempts', 'hintsUsed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.profileId) && data.profileId == profileId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 60
+        && data.grade is int && data.grade >= 6 && data.grade <= 8
+        && isValidLanguage(data.preferredLanguage)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && data.learningGoal is string && data.learningGoal.size() <= 300
+        && data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40
+        && data.xp is int && data.xp >= 0 && data.xp <= 1000000
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.dailyGoalTarget is int && data.dailyGoalTarget >= 1 && data.dailyGoalTarget <= 50
+        && data.dailyGoalProgress is int && data.dailyGoalProgress >= 0 && data.dailyGoalProgress <= 100
+        && data.currentDifficulty is int && data.currentDifficulty >= 1 && data.currentDifficulty <= 3
+        && data.recommendedConcept is string && data.recommendedConcept.size() <= 80
+        && data.masteryScores is map && data.masteryScores.size() <= 20
+        && isBoundedStringList(data.strongConcepts, 20)
+        && isBoundedStringList(data.weakConcepts, 20)
+        && isBoundedStringList(data.misconceptions, 30)
+        && isBoundedStringList(data.achievements, 20)
+        && data.diagnosticCompleted is bool
+        && data.initialAccuracy is number && data.initialAccuracy >= 0 && data.initialAccuracy <= 100
+        && data.latestAccuracy is number && data.latestAccuracy >= 0 && data.latestAccuracy <= 100
+        && data.totalAttempts is int && data.totalAttempts >= 0 && data.totalAttempts <= 100000
+        && data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLearningSession(data, userId, profileId, sessionId) {
+      return data.keys().hasAll([
+          'sessionId', 'ownerId', 'profileId', 'sessionType', 'conceptId',
+          'language', 'accuracy', 'questionsAnswered', 'hintsUsed',
+          'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'ownerId', 'profileId', 'sessionType', 'conceptId',
+          'language', 'accuracy', 'questionsAnswered', 'hintsUsed',
+          'summary', 'createdAt'
+        ])
+        && isValidId(data.sessionId) && data.sessionId == sessionId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidId(data.profileId) && data.profileId == profileId
+        && data.sessionType is string && data.sessionType in ['diagnostic', 'reassessment', 'practice', 'tutor']
+        && data.conceptId is string && data.conceptId.size() >= 1 && data.conceptId.size() <= 80
+        && isValidLanguage(data.language)
+        && data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100
+        && data.questionsAnswered is int && data.questionsAnswered >= 0 && data.questionsAnswered <= 100
+        && data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 100
+        && data.summary is string && data.summary.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeacherPolicy(data, userId, policyId) {
+      return data.keys().hasAll([
+          'policyId', 'ownerId', 'profileId', 'aiTutorEnabled', 'socraticOnly',
+          'maxDifficulty', 'allowedSubjects', 'assignedConcepts',
+          'overrideRecommendation', 'teacherNote', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'policyId', 'ownerId', 'profileId', 'aiTutorEnabled', 'socraticOnly',
+          'maxDifficulty', 'allowedSubjects', 'assignedConcepts',
+          'overrideRecommendation', 'teacherNote', 'updatedAt'
+        ])
+        && isValidId(data.policyId) && data.policyId == policyId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && isValidId(data.profileId) && data.profileId == policyId
+        && data.aiTutorEnabled is bool
+        && data.socraticOnly is bool
+        && data.maxDifficulty is int && data.maxDifficulty >= 1 && data.maxDifficulty <= 3
+        && isBoundedStringList(data.allowedSubjects, 10)
+        && isBoundedStringList(data.assignedConcepts, 15)
+        && data.overrideRecommendation is string && data.overrideRecommendation.size() <= 120
+        && data.teacherNote is string && data.teacherNote.size() <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    // Admins registry (never writable by client)
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // User accounts (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'student' || isAdmin());
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Shared-device student profiles under owner account
+      match /profiles/{profileId} {
+        allow get: if isValidId(userId) && isValidId(profileId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(profileId)
+          && isValidStudentProfile(incoming(), userId, profileId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(profileId)
+          && isValidStudentProfile(incoming(), userId, profileId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().profileId == existing().profileId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && exists(/databases/$(database)/documents/users/$(userId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nickname', 'grade', 'preferredLanguage', 'subject', 'learningGoal',
+                'avatarKey', 'xp', 'streakDays', 'dailyGoalTarget', 'dailyGoalProgress',
+                'currentDifficulty', 'recommendedConcept', 'masteryScores',
+                'strongConcepts', 'weakConcepts', 'misconceptions', 'achievements',
+                'diagnosticCompleted', 'initialAccuracy', 'latestAccuracy',
+                'totalAttempts', 'hintsUsed', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(profileId) && (isOwner(userId) || isAdmin());
+
+        // Immutable learning session logs
+        match /sessions/{sessionId} {
+          allow get: if isValidId(userId) && isValidId(profileId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+          allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+          allow create: if isVerified()
+            && isValidId(userId) && isValidId(profileId) && isValidId(sessionId)
+            && isValidLearningSession(incoming(), userId, profileId, sessionId)
+            && incoming().ownerId == request.auth.uid
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/profiles/$(profileId));
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(profileId) && isValidId(sessionId) && isAdmin();
+        }
+      }
+
+      // Teacher restriction policies for student profiles
+      match /teacherPolicies/{policyId} {
+        allow get: if isValidId(userId) && isValidId(policyId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(policyId)
+          && isValidTeacherPolicy(incoming(), userId, policyId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/profiles/$(policyId));
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(policyId)
+          && isValidTeacherPolicy(incoming(), userId, policyId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().profileId == existing().profileId
+          && incoming().policyId == existing().policyId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && exists(/databases/$(database)/documents/users/$(userId)/profiles/$(policyId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'aiTutorEnabled', 'socraticOnly', 'maxDifficulty',
+                'allowedSubjects', 'assignedConcepts',
+                'overrideRecommendation', 'teacherNote', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(policyId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

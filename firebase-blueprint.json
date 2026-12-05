@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user account metadata isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "StudentProfileDoc": {
+      "title": "StudentProfileDoc",
+      "description": "Isolated student profile stored under a signed-in user's shared-device workspace.",
+      "type": "object",
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "grade": {
+          "type": "integer"
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "kn", "hi", "mr", "ta", "te", "ml"]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "learningGoal": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "avatarKey": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "streakDays": {
+          "type": "integer"
+        },
+        "dailyGoalTarget": {
+          "type": "integer"
+        },
+        "dailyGoalProgress": {
+          "type": "integer"
+        },
+        "currentDifficulty": {
+          "type": "integer"
+        },
+        "recommendedConcept": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "masteryScores": {
+          "type": "object"
+        },
+        "strongConcepts": {
+          "type": "array"
+        },
+        "weakConcepts": {
+          "type": "array"
+        },
+        "misconceptions": {
+          "type": "array"
+        },
+        "achievements": {
+          "type": "array"
+        },
+        "diagnosticCompleted": {
+          "type": "boolean"
+        },
+        "initialAccuracy": {
+          "type": "number"
+        },
+        "latestAccuracy": {
+          "type": "number"
+        },
+        "totalAttempts": {
+          "type": "integer"
+        },
+        "hintsUsed": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "profileId",
+        "ownerId",
+        "nickname",
+        "grade",
+        "preferredLanguage",
+        "subject",
+        "learningGoal",
+        "avatarKey",
+        "xp",
+        "streakDays",
+        "dailyGoalTarget",
+        "dailyGoalProgress",
+        "currentDifficulty",
+        "recommendedConcept",
+        "masteryScores",
+        "strongConcepts",
+        "weakConcepts",
+        "misconceptions",
+        "achievements",
+        "diagnosticCompleted",
+        "initialAccuracy",
+        "latestAccuracy",
+        "totalAttempts",
+        "hintsUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearningSessionDoc": {
+      "title": "LearningSessionDoc",
+      "description": "Immutable learning session record for diagnostic, practice, tutor, or reassessment outcomes.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionType": {
+          "type": "string",
+          "enum": ["diagnostic", "reassessment", "practice", "tutor"]
+        },
+        "conceptId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "kn", "hi", "mr", "ta", "te", "ml"]
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "questionsAnswered": {
+          "type": "integer"
+        },
+        "hintsUsed": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sessionId",
+        "ownerId",
+        "profileId",
+        "sessionType",
+        "conceptId",
+        "language",
+        "accuracy",
+        "questionsAnswered",
+        "hintsUsed",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "TeacherPolicyDoc": {
+      "title": "TeacherPolicyDoc",
+      "description": "Teacher-controlled learning guardrails and topic overrides for a student profile.",
+      "type": "object",
+      "properties": {
+        "policyId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "aiTutorEnabled": {
+          "type": "boolean"
+        },
+        "socraticOnly": {
+          "type": "boolean"
+        },
+        "maxDifficulty": {
+          "type": "integer"
+        },
+        "allowedSubjects": {
+          "type": "array"
+        },
+        "assignedConcepts": {
+          "type": "array"
+        },
+        "overrideRecommendation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "teacherNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "policyId",
+        "ownerId",
+        "profileId",
+        "aiTutorEnabled",
+        "socraticOnly",
+        "maxDifficulty",
+        "allowedSubjects",
+        "assignedConcepts",
+        "overrideRecommendation",
+        "teacherNote",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed administrator role lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-isolated user account document with PII."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/StudentProfileDoc" },
+      "description": "Student learning profiles under the signed-in owner's shared-device workspace."
+    },
+    "/users/{userId}/profiles/{profileId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LearningSessionDoc" },
+      "description": "Immutable session records under a student profile."
+    },
+    "/users/{userId}/teacherPolicies/{policyId}": {
+      "schema": { "$ref": "#/entities/TeacherPolicyDoc" },
+      "description": "Teacher restriction policies associated with student profiles."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry (read-only by self, never client-writable)."
+    }
+  }
+}
